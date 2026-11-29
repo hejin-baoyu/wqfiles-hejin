@@ -1,0 +1,43 @@
+name: Build WQ Files (禾锦修复) from uploaded source
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - WQFiles-hejin-src.zip
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Unpack patched source
+        run: |
+          unzip -q WQFiles-hejin-src.zip
+          test -f WQFiles-src/build.sh
+
+      - name: Build IPA
+        env:
+          WQFILES_FINAL_IPA: ${{ github.workspace }}/WQFiles-hejin.ipa
+        run: |
+          cd WQFiles-src
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: WQFiles-hejin
+          path: WQFiles-hejin.ipa
+          if-no-files-found: error
+          retention-days: 30
